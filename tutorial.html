@@ -66,7 +66,8 @@ answer generation uses Hugging Face&#x27;s shared ZeroGPU through Gradio&#x27;s 
 
 ## Deploy
 
-1. Create a public **Gradio** Space and select **ZeroGPU** hardware.
+1. Create a public **Gradio** Space, choose the **Blank** template if offered,
+   and select **ZeroGPU** hardware. Replace any starter app.py with the supplied file.
    Free personal accounts in good standing need a verified email and must be
    older than 30 days; HF currently permits two free ZeroGPU Spaces.
    If ZeroGPU is unavailable, check account eligibility rather than selecting paid hardware.
@@ -365,7 +366,7 @@ form.addEventListener(&#x27;submit&#x27;, async event =&gt; {
 <ol>
 <li><strong>Sign in and check eligibility.</strong> Use your personal HF account. For free ZeroGPU hosting it must have a verified email, be older than 30 days and be in good standing. Eligible free accounts can host up to two ZeroGPU Spaces.</li>
 <li><strong>Open the creation form.</strong> Go to <a href="https://huggingface.co/new-space">Create a new Space</a>. Choose your personal account as owner and enter a name such as <code>website-chatbox</code>.</li>
-<li><strong>Select the SDK.</strong> Choose <strong>Gradio</strong>. The supplied README contains <code>sdk: gradio</code> and <code>app_file: app.py</code>, which match this choice.</li>
+<li><strong>Select the SDK and template.</strong> Choose <strong>Gradio</strong>, then the <strong>Blank</strong> template if a template selector is shown. We supply the complete application, so no prebuilt chatbot template is needed. Replace any starter app.py with the supplied app.py when uploading. The supplied README contains <code>sdk: gradio</code> and <code>app_file: app.py</code>, which match this choice.</li>
 <li><strong>Select the hardware and visibility.</strong> Choose <strong>ZeroGPU</strong> and <strong>Public</strong>, then create the Space. Ordinary CPU Basic Gradio hosting is a different option with a paid-plan requirement. If ZeroGPU is unavailable, stop and check eligibility rather than selecting paid hardware.</li>
 <li><strong>Upload the application.</strong> Extract the supplied ZIP. Open the Space’s Files tab and upload the contents of <code>business-chatbot/</code>: <code>README.md</code>, <code>requirements.txt</code>, <code>app.py</code>, <code>rag.py</code>, <code>business.pdf</code> and <code>static/index.html</code>. Keep the static folder. The enclosing business-chatbot folder and tutorial.html do not belong in the application root.</li>
 <li><strong>Keep the configuration.</strong> Replace the generated README with the supplied README, including its opening metadata block. Replace business.pdf with your public business document when ready. Commit the uploaded files.</li>

@@ -18,7 +18,8 @@ answer generation uses Hugging Face's shared ZeroGPU through Gradio's queue.
 
 ## Deploy
 
-1. Create a public **Gradio** Space and select **ZeroGPU** hardware.
+1. Create a public **Gradio** Space, choose the **Blank** template if offered,
+   and select **ZeroGPU** hardware. Replace any starter app.py with the supplied file.
    Free personal accounts in good standing need a verified email and must be
    older than 30 days; HF currently permits two free ZeroGPU Spaces.
    If ZeroGPU is unavailable, check account eligibility rather than selecting paid hardware.
