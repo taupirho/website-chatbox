@@ -254,7 +254,7 @@ footer {display:none!important;}
 #website {border:0; padding:0;}
 &quot;&quot;&quot;
 with gr.Blocks(title=&quot;Cedar Workshop&quot;, css=css, analytics_enabled=False) as demo:
-    gr.HTML(&#x27;&lt;iframe title=&quot;Cedar Workshop website&quot; style=&quot;width:100%;height:100dvh;border:0;display:block&quot; &#x27;
+    gr.HTML(&#x27;&lt;iframe title=&quot;Cedar Workshop website&quot; style=&quot;width:100%;height:700px;border:0;display:block&quot; &#x27;
             &#x27;srcdoc=&quot;&#x27; + html.escape(website, quote=True) + &#x27;&quot;&gt;&lt;/iframe&gt;&#x27;, elem_id=&quot;website&quot;)
     question = gr.Textbox(visible=False)
     result = gr.JSON(visible=False)

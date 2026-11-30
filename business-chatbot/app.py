@@ -39,7 +39,7 @@ footer {display:none!important;}
 #website {border:0; padding:0;}
 """
 with gr.Blocks(title="Cedar Workshop", css=css, analytics_enabled=False) as demo:
-    gr.HTML('<iframe title="Cedar Workshop website" style="width:100%;height:100dvh;border:0;display:block" '
+    gr.HTML('<iframe title="Cedar Workshop website" style="width:100%;height:700px;border:0;display:block" '
             'srcdoc="' + html.escape(website, quote=True) + '"></iframe>', elem_id="website")
     question = gr.Textbox(visible=False)
     result = gr.JSON(visible=False)
