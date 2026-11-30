@@ -1,72 +1,53 @@
-"""One-process POC web API. No public upload endpoint or shared chat history."""
+"""Gradio ZeroGPU application with a custom business website."""
+import spaces  # Import before torch/transformers for ZeroGPU support.
+import html
 import logging
-import threading
-import time
-from collections import deque
-from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, Field
+import gradio as gr
+from rag import BusinessRAG, UNKNOWN
 
 ROOT = Path(__file__).resolve().parent
+os.chdir(ROOT)
 log = logging.getLogger(__name__)
+engine = BusinessRAG(ROOT / "business.pdf", device=os.getenv("MODEL_DEVICE", "cuda"))
+if engine.blank_pages:
+    log.warning("PDF pages with no extracted text: %s", engine.blank_pages)
 
 
-class Question(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    question: str = Field(min_length=1, max_length=1000)
+@spaces.GPU(duration=30)
+def generate(question, sources):
+    return engine.generate(question, sources)
 
 
-def create_app(engine_factory=None):
-    @asynccontextmanager
-    async def lifespan(app):
-        if engine_factory is None:
-            from rag import BusinessRAG
-            app.state.engine = BusinessRAG(ROOT / "business.pdf")
-        else:
-            app.state.engine = engine_factory()
-        app.state.lock = threading.Lock()
-        app.state.requests = deque()
-        yield
-
-    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
-
-    @app.get("/")
-    def home():
-        return FileResponse(ROOT / "static" / "index.html")
-
-    @app.get("/healthz")
-    def health():
-        return {"status": "ready", "pages_without_text": app.state.engine.blank_pages}
-
-    @app.get("/guide.pdf")
-    def guide():
-        return FileResponse(ROOT / "business.pdf", media_type="application/pdf")
-
-    @app.post("/api/chat")
-    def chat(payload: Question):
-        if not app.state.lock.acquire(blocking=False):
-            raise HTTPException(429, "The demo is busy. Please try again shortly.")
-        try:
-            now = time.monotonic()
-            recent = app.state.requests
-            while recent and recent[0] <= now - 60:
-                recent.popleft()
-            if len(recent) >= 12:
-                raise HTTPException(429, "The demo has reached its request limit. Please wait a minute.")
-            recent.append(now)
-            return app.state.engine.answer(payload.question)
-        except HTTPException:
-            raise
-        except Exception:
-            log.exception("Answer generation failed")
-            raise HTTPException(503, "The model could not answer. Please try again later.") from None
-        finally:
-            app.state.lock.release()
-
-    return app
+def answer(question):
+    question = question.strip()
+    if not question or len(question) > 1000:
+        raise gr.Error("Please enter a question of 1–1000 characters.")
+    sources = engine.retrieve(question)
+    if not sources:
+        return {"answer": UNKNOWN, "sources": []}
+    return generate(question, sources)
 
 
-app = create_app()
+website = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+css = """
+.gradio-container {max-width:none!important; padding:0!important;}
+.main, .wrap, .block {padding:0!important; gap:0!important;}
+footer {display:none!important;}
+#website {border:0; padding:0;}
+"""
+with gr.Blocks(title="Cedar Workshop", css=css, analytics_enabled=False) as demo:
+    gr.HTML('<iframe title="Cedar Workshop website" style="width:100%;height:100dvh;border:0;display:block" '
+            'srcdoc="' + html.escape(website, quote=True) + '"></iframe>', elem_id="website")
+    question = gr.Textbox(visible=False)
+    result = gr.JSON(visible=False)
+    submit = gr.Button(visible=False)
+    submit.click(answer, inputs=question, outputs=result, api_name="answer",
+                 concurrency_limit=1, concurrency_id="business-model")
+
+demo.queue(max_size=16, default_concurrency_limit=1)
+if __name__ == "__main__":
+    demo.launch(server_name="0.0.0.0", server_port=7860,
+                allowed_paths=[str(ROOT / "business.pdf")], show_error=False)

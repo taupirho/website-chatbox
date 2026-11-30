@@ -41,7 +41,7 @@ def select_matches(vectors, query, cutoff, limit=3):
 
 
 class BusinessRAG:
-    def __init__(self, pdf_path):
+    def __init__(self, pdf_path, device="cuda"):
         # Lazy imports let lightweight tests run without downloading ML packages.
         import torch
         from sentence_transformers import SentenceTransformer
@@ -49,26 +49,29 @@ class BusinessRAG:
 
         self.torch = torch
         torch.set_num_threads(max(1, int(os.getenv("TORCH_THREADS", "2"))))
-        self.cutoff = float(os.getenv("MIN_SCORE", "0.30"))
+        self.cutoff = float(os.getenv("MIN_SCORE", "0.10"))
         if not -1 <= self.cutoff <= 1:
             raise ValueError("MIN_SCORE must be between -1 and 1.")
-        self.embedder = SentenceTransformer(EMBED_MODEL, device="cpu", local_files_only=True)
+        self.embedder = SentenceTransformer(EMBED_MODEL, device="cpu")
         self.chunks, self.blank_pages = read_chunks(pdf_path, self.embedder.tokenizer)
         self.vectors = self.embedder.encode(
             [chunk["text"] for chunk in self.chunks],
             normalize_embeddings=True, batch_size=16, show_progress_bar=False,
         )
-        self.tokenizer = AutoTokenizer.from_pretrained(CHAT_MODEL, local_files_only=True)
+        self.tokenizer = AutoTokenizer.from_pretrained(CHAT_MODEL)
         self.model = AutoModelForCausalLM.from_pretrained(
-            CHAT_MODEL, local_files_only=True, torch_dtype=torch.float32,
-        ).to("cpu").eval()
+            CHAT_MODEL, torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+        ).to(device).eval()
 
-    def answer(self, question):
+    def retrieve(self, question):
         query = self.embedder.encode(question, normalize_embeddings=True)
         indexes = select_matches(self.vectors, query, self.cutoff)
         if not indexes:
-            return {"answer": UNKNOWN, "sources": []}
+            return []
         sources = [self.chunks[i] for i in indexes]
+        return sources
+
+    def generate(self, question, sources):
         context = "\n\n".join(
             f"PASSAGE {i} (PDF page {s['page']}):\n{s['text']}"
             for i, s in enumerate(sources, start=1)
@@ -88,7 +91,7 @@ class BusinessRAG:
         prompt = self.tokenizer.apply_chat_template(
             messages, tokenize=False, add_generation_prompt=True,
         )
-        inputs = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False)
+        inputs = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(self.model.device)
         with self.torch.inference_mode():
             output = self.model.generate(
                 **inputs, max_new_tokens=180, do_sample=False,

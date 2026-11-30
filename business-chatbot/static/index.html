@@ -6,7 +6,13 @@
 <div class="website"><header>Cedar Workshop</header><main><p>FURNITURE REPAIR &amp; RESTORATION · GLASGOW</p><h1>A new chapter for the furniture you love.</h1><p>Furniture repairs and restoration in Glasgow. Get in touch to discuss your piece.</p><div class="services"><section><h2>Furniture repairs</h2><p>Tell us what needs attention and contact the workshop for a quote.</p></section><section><h2>Furniture restoration</h2><p>Give a well-loved piece a fresh chapter. Ask us about restoration.</p></section></div><h2>Get in touch</h2><p>Ask the assistant a question or email <a href="mailto:hello@cedar-workshop.example">hello@cedar-workshop.example</a>.</p></main><footer>Demonstration website for a fictional business. The email address is an example.</footer></div>
 <button id="chat-toggle" aria-expanded="false" aria-controls="chat-panel">💬 Ask a question</button>
 <section id="chat-panel" role="dialog" aria-labelledby="chat-title" hidden><div class="chat-title"><strong id="chat-title">Ask Cedar Workshop</strong><button id="close-chat" aria-label="Close chat">×</button></div><div id="messages" role="log" aria-live="polite"><div class="bubble"><p>Hello! Ask a question about the business. AI answers may be inaccurate.</p></div></div><p id="status" role="status"></p><form id="chat-form"><div class="row"><input id="question" aria-label="Your question" placeholder="Type your question…" maxlength="1000" required><button id="send">Send</button></div></form></section>
-<script>
+<script type="module">
+import { Client } from "https://cdn.jsdelivr.net/npm/@gradio/client@1.17.0/dist/index.min.js";
+let clientPromise;
+function getClient() {
+  if (!clientPromise) clientPromise = Client.connect(parent.location.origin).catch(error => { clientPromise = null; throw error; });
+  return clientPromise;
+}
 const panel = document.querySelector('#chat-panel');
 const toggle = document.querySelector('#chat-toggle');
 const embedMode = new URLSearchParams(location.search).get('embed') === '1';
@@ -48,27 +54,20 @@ form.addEventListener('submit', async event => {
   send.disabled = true;
   input.disabled = true;
   const userBubble = bubble(question, 'user');
-  status.textContent = 'Looking that up for you...';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 180000);
+  status.textContent = 'Waiting for the demo queue and GPU…';
   try {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question}),
-      signal: controller.signal
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Please check your question.');
+    const client = await getClient();
+    const result = await client.predict('/answer', {question});
+    const data = result.data[0];
     const box = bubble(data.answer, 'assistant');
     if (data.sources.length) {
       const details = document.createElement('details');
       const summary = document.createElement('summary');
-      summary.textContent = 'View supporting passages';
+      summary.textContent = 'View retrieved passages';
       details.append(summary);
       for (const source of data.sources) {
         const link = document.createElement('a');
-        link.href = `/guide.pdf#page=${Number(source.page)}`;
+        link.href = `/gradio_api/file=business.pdf#page=${Number(source.page)}`;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.textContent = `Open PDF page ${source.page}`;
@@ -87,7 +86,6 @@ form.addEventListener('submit', async event => {
       ? 'The request timed out. The server may still be finishing it; wait before retrying.'
       : error.message;
   } finally {
-    clearTimeout(timer);
     pending = false;
     send.disabled = false;
     input.disabled = false;
