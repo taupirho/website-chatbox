@@ -35,8 +35,7 @@ Image-only scans require OCR first. Blank pages are reported in runtime logs.
 
 Optional Space variable: MIN_SCORE (default **0.10**, positive).
 This value is specific to the sample guide, not a confidence score or security boundary.
-For local CPU development only, set MODEL_DEVICE=cpu and run `python app.py`
-after installing the requirements. Leave MODEL_DEVICE unset on ZeroGPU.
+Leave MODEL_DEVICE unset on ZeroGPU.
 
 The queue allows one request at a time and up to 16 pending requests.
 ZeroGPU has additional queues and daily GPU quotas. Anonymous visitors have

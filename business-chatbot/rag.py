@@ -42,7 +42,6 @@ def select_matches(vectors, query, cutoff, limit=3):
 
 class BusinessRAG:
     def __init__(self, pdf_path, device="cuda"):
-        # Lazy imports let lightweight tests run without downloading ML packages.
         import torch
         from sentence_transformers import SentenceTransformer
         from transformers import AutoModelForCausalLM, AutoTokenizer
