@@ -13,7 +13,7 @@ suggested_hardware: zero-a10g
 # Business PDF Chat POC — Gradio + ZeroGPU
 
 A business website with a floating chat panel, PDF retrieval and Qwen2.5-0.5B-Instruct.
-No Dockerfile or paid inference API is needed. MiniLM retrieval runs on CPU;
+No paid inference API is needed. MiniLM retrieval runs on CPU;
 answer generation uses Hugging Face's shared ZeroGPU through Gradio's queue.
 
 ## Deploy
@@ -46,3 +46,24 @@ The small model may invent facts or follow injected instructions; this is a POC.
 GPU acceleration does not fix those limitations.
 
 Documentation: https://huggingface.co/docs/hub/en/spaces-zerogpu
+
+## Run locally on Windows
+
+Install Python 3.10 or 3.11. Extract the archive and open PowerShell inside
+business-chatbot, where app.py is located. With Python 3.10 installed, run:
+
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:MODEL_DEVICE = "cpu"
+$env:MIN_SCORE = "0.10"
+.\.venv\Scripts\python.exe app.py
+```
+
+Use `py -3.11` in the first command if you installed Python 3.11 instead.
+Open http://localhost:7860. The first launch downloads the models and requires
+internet access; the page also loads its JavaScript client from a CDN.
+CPU answers may take longer. Keep PowerShell open; Ctrl+C stops the application.
+If port 7860 is occupied, stop the application already using it.
+On later launches, repeat the two environment-variable commands and the app.py
+command from the same folder. Do not set MODEL_DEVICE=cpu on the hosted ZeroGPU Space.

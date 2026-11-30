@@ -61,7 +61,7 @@ suggested_hardware: zero-a10g
 # Business PDF Chat POC — Gradio + ZeroGPU
 
 A business website with a floating chat panel, PDF retrieval and Qwen2.5-0.5B-Instruct.
-No Dockerfile or paid inference API is needed. MiniLM retrieval runs on CPU;
+No paid inference API is needed. MiniLM retrieval runs on CPU;
 answer generation uses Hugging Face&#x27;s shared ZeroGPU through Gradio&#x27;s queue.
 
 ## Deploy
@@ -94,6 +94,27 @@ The small model may invent facts or follow injected instructions; this is a POC.
 GPU acceleration does not fix those limitations.
 
 Documentation: https://huggingface.co/docs/hub/en/spaces-zerogpu
+
+## Run locally on Windows
+
+Install Python 3.10 or 3.11. Extract the archive and open PowerShell inside
+business-chatbot, where app.py is located. With Python 3.10 installed, run:
+
+```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:MODEL_DEVICE = &quot;cpu&quot;
+$env:MIN_SCORE = &quot;0.10&quot;
+.\.venv\Scripts\python.exe app.py
+```
+
+Use `py -3.11` in the first command if you installed Python 3.11 instead.
+Open http://localhost:7860. The first launch downloads the models and requires
+internet access; the page also loads its JavaScript client from a CDN.
+CPU answers may take longer. Keep PowerShell open; Ctrl+C stops the application.
+If port 7860 is occupied, stop the application already using it.
+On later launches, repeat the two environment-variable commands and the app.py
+command from the same folder. Do not set MODEL_DEVICE=cpu on the hosted ZeroGPU Space.
 </code></pre><p>Install the following direct dependencies. Gradio and PyTorch versions are pinned. Leave the spaces package unpinned because HF installs its own compatible ZeroGPU runtime version; a conflicting pin prevents the build.</p><p class="file-label"><strong>requirements.txt</strong></p><pre><code>gradio==5.49.1
 # Hugging Face supplies the compatible spaces runtime.
 spaces
@@ -374,6 +395,12 @@ form.addEventListener(&#x27;submit&#x27;, async event =&gt; {
 <li><strong>Wait for startup.</strong> HF installs dependencies, downloads the models and indexes the PDF. Open the App tab when the Space is running. Use its direct <code>.hf.space</code> address to share the website. Runtime logs show startup failures and PDF pages with no readable text.</li>
 </ol>
 <p>No paid inference API is required. Leave <code>MODEL_DEVICE</code> unset on ZeroGPU. The optional <code>MIN_SCORE</code> variable defaults to positive <code>0.10</code>; adjust it for your document. The JavaScript client is loaded from a pinned CDN URL, so the visitor’s browser needs access to that CDN.</p>
+<h2>Run the application locally on Windows</h2>
+<p>Install Python 3.10 or 3.11. Extract the ZIP and open PowerShell inside <code>business-chatbot</code>, the folder containing <code>app.py</code>. Create a virtual environment and install the dependencies:</p><pre><code>py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt</code></pre><p>If you installed Python 3.11, use <code>py -3.11</code> in the first command. Select CPU execution and start Gradio:</p><pre><code>$env:MODEL_DEVICE = &quot;cpu&quot;
+$env:MIN_SCORE = &quot;0.10&quot;
+.\.venv\Scripts\python.exe app.py</code></pre><p>Open <a href="http://localhost:7860">http://localhost:7860</a>. The first launch downloads the model files, so allow extra time and keep an internet connection available. The page also loads its JavaScript client from a CDN. Responses may take longer on CPU than on ZeroGPU.</p>
+<p>Keep PowerShell open while using the application and press <strong>Ctrl+C</strong> to stop. If port 7860 is occupied, stop the application already using it. For later launches, repeat the two environment-variable commands and the app.py command from the same folder. The virtual environment only needs creating once. Leave MODEL_DEVICE unset on the hosted ZeroGPU Space.</p>
 <p><strong>Understand the small model's limitations.</strong> This example uses Qwen2.5-0.5B-Instruct, a model with approximately half a billion parameters. Its modest size makes it a compact candidate for a proof of concept, but it has limited capacity for interpreting evidence and following detailed instructions. It may repeat unnecessary details, overlook restrictions or invent plausible-sounding facts. Larger models can also make these mistakes; model size is one factor, alongside the quality of the document, retrieval and prompting.</p>
 <p><strong>Retrieval relevance is not evidence of an answer.</strong> A passage can be related to a question without containing its answer. The model may fill that gap with a fabricated fact. Displaying retrieved passages does not establish that they support every claim, and a system prompt does not guarantee that the model stays within the business topic.</p>
 <p>The positive similarity threshold of <code>0.10</code> is a starting point for this sample document, not a universal setting or a confidence score. Higher thresholds reject more passages; lower thresholds may admit unrelated material.</p>
